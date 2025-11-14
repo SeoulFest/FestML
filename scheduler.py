@@ -5,19 +5,21 @@ import pandas as pd
 import logging
 import os
 import traceback
+from recommender import DEFAULT_EVENT_COLUMNS
 
 logger = logging.getLogger('FestivalRecommender')
+CSV_FILE = os.environ.get('EVENT_CSV_FILE', 'event.csv')
+MODEL_FILE = os.environ.get('MODEL_FILE', 'festival_recommender.pkl')
 
 def reset_csv():
     logger.debug("CSV 초기화 시작")
     try:
-        csv_file = 'eventlist.csv'
-        df = pd.DataFrame(columns=['eventid', 'title', 'category', 'location', 'description'])
-        df.to_csv(csv_file, index=False, encoding='utf-8')
-        logger.info(f"CSV 초기화 완료: {csv_file}")
+        df = pd.DataFrame(columns=DEFAULT_EVENT_COLUMNS)
+        df.to_csv(CSV_FILE, index=False, encoding='utf-8')
+        logger.info(f"CSV 초기화 완료: {CSV_FILE}")
         # 모델 재학습
         from model_train import train_model
-        train_model(csv_file, 'festival_recommender.pkl')
+        train_model(CSV_FILE, MODEL_FILE)
     except Exception as e:
         logger.error(f"CSV 초기화 실패: {str(e)}")
         logger.error(traceback.format_exc())
