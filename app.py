@@ -1,13 +1,13 @@
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, validator
-from typing import List
+from typing import List, Optional
 import pandas as pd
 import joblib
 import os
 import logging
 import traceback
 import sys
-from recommender import FestivalRecommender
+from recommender import FestivalRecommender, ensure_event_schema, DEFAULT_EVENT_COLUMNS
 from scheduler import start_scheduler
 
 # 로깅 설정 (중복 방지)
@@ -37,17 +37,31 @@ class EventInput(BaseModel):
     eventid: int
     title: str
     category: str
-    location: str
-    description: str | None = None
+    isFree: Optional[str] = None
+    location: Optional[str] = None
+    description: Optional[str] = None
 
-    @validator('description', pre=True)
-    def handle_null_description(cls, v):
+    @validator('location', 'description', pre=True, always=True)
+    def handle_optional_text(cls, v):
         return "" if v is None else v
 
-app = FastAPI(title="Festival Recommender API", docs_url=None, redoc_url=None)
+    @validator('isFree', pre=True, always=True)
+    def normalize_is_free(cls, v):
+        if v is None:
+            return ""
+        token = str(v).strip().upper()
+        if not token:
+            return ""
+        if token in {'Y', 'YES', 'FREE', 'TRUE', '1'}:
+            return 'Y'
+        if token in {'N', 'NO', 'PAID', 'FALSE', '0'}:
+            return 'N'
+        return token
 
-MODEL_FILE = 'festival_recommender.pkl'
-CSV_FILE = 'eventlist.csv'
+app = FastAPI(title="Festival Recommender API", docs_url="/docs", redoc_url="/redoc")
+
+MODEL_FILE = os.environ.get('MODEL_FILE', 'festival_recommender.pkl')
+CSV_FILE = os.environ.get('EVENT_CSV_FILE', 'event.csv')
 
 # 미들웨어: 요청 로깅 및 중복 요청 체크
 @app.middleware("http")
@@ -66,15 +80,17 @@ async def log_requests(request: Request, call_next):
 def add_events_to_csv(events: List[dict]):
     logger.debug("CSV에 이벤트 추가 시작")
     try:
+        if not events:
+            logger.info("No events provided, skipping CSV update")
+            return
         if not os.path.exists(CSV_FILE):
             logger.info(f"CSV 파일 없음, 새로 생성: {CSV_FILE}")
-            df = pd.DataFrame(columns=['eventid', 'title', 'category', 'location', 'description'])
+            df = pd.DataFrame(columns=DEFAULT_EVENT_COLUMNS)
             df.to_csv(CSV_FILE, index=False, encoding='utf-8')
         else:
             df = pd.read_csv(CSV_FILE, encoding='utf-8', encoding_errors='ignore')
-        
-        new_data = pd.DataFrame(events)
-        new_data['description'] = new_data['description'].fillna('')
+        df = ensure_event_schema(df)
+        new_data = ensure_event_schema(pd.DataFrame(events))
         df = df[~df['eventid'].isin(new_data['eventid'])]
         df = pd.concat([df, new_data], ignore_index=True)
         df = df.fillna('')
