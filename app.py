@@ -170,3 +170,4 @@ async def recommend_festivals(users: List[UserInput]):
         logger.error(f"추천 실패: {str(e)}")
         logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"서버 에러: {str(e)}")
+

@@ -7,6 +7,7 @@ import os
 import traceback
 from recommender import DEFAULT_EVENT_COLUMNS
 
+
 logger = logging.getLogger('FestivalRecommender')
 CSV_FILE = os.environ.get('EVENT_CSV_FILE', 'event.csv')
 MODEL_FILE = os.environ.get('MODEL_FILE', 'festival_recommender.pkl')

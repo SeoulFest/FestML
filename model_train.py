@@ -6,6 +6,7 @@ import traceback
 import os
 from recommender import FestivalRecommender, ensure_event_schema, DEFAULT_EVENT_COLUMNS
 
+
 logger = logging.getLogger('FestivalRecommender')
 logger.setLevel(logging.DEBUG)
 console_handler = logging.StreamHandler(sys.stdout)

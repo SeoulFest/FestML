@@ -7,6 +7,7 @@ import logging
 import sys
 import os
 
+
 DEFAULT_EVENT_COLUMNS = ['eventid', 'title', 'category', 'isFree', 'location', 'description']
 TEXT_FEATURE_COLUMNS = ['title', 'category', 'location', 'description', 'isFree']
 COLUMN_ALIASES = {
